@@ -2,7 +2,8 @@ import Fastify, { FastifyInstance } from "fastify";
 import multipart from "@fastify/multipart";
 import { env } from "./config/env";
 import { loggerDevMode } from "./utils/logger";
-// import { errorHandler } from './middlewares/error.middleware';
+import { errorHandler } from "./middlewares/error.middleware";
+
 // import { setupSwagger } from './config/swagger';
 
 // // Plugins
@@ -68,7 +69,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   // Error handler
-  //   fastify.setErrorHandler(errorHandler);
+  fastify.setErrorHandler(errorHandler);
 
   return fastify;
 }

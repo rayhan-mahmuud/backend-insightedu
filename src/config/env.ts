@@ -31,9 +31,9 @@ const envSchema = z.object({
     .string()
     .transform((val) => val === "true")
     .default(false),
-  SMTP_USER: z.string().email(),
+  SMTP_USER: z.email(),
   SMTP_PASSWORD: z.string(),
-  SMTP_FROM: z.string().email(),
+  SMTP_FROM: z.email(),
 
   UPLOAD_DIR: z.string().default("./uploads"),
   MAX_FILE_SIZE: z.string().transform(Number).default(10485760),
