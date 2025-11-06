@@ -1,32 +1,29 @@
-import { env } from "@/config/env";
-import pino from "pino";
+import env from '@/config/env';
 
-export const loggerDevMode = {
+// Export the logger configuration object for Fastify
+export const loggerConfig = {
   level: env.LOG_LEVEL,
   transport:
-    env.NODE_ENV === "development"
+    env.NODE_ENV === 'development'
       ? {
-          target: "pino-pretty",
+          target: 'pino-pretty',
           options: {
             colorize: true,
-            translateTime: "HH:MM:ss Z",
-            ignore: "pid,hostname",
+            translateTime: 'HH:MM:ss Z',
+            ignore: 'pid,hostname',
           },
         }
       : undefined,
+  formatters: {
+    level: (label: string) => {
+      return { level: label.toUpperCase() };
+    },
+  },
+  timestamp: () => `,"time":"${new Date().toISOString()}"`,
 };
 
-export const logger = pino({
-  level: env.LOG_LEVEL,
-  transport:
-    env.NODE_ENV === "development"
-      ? {
-          target: "pino-pretty",
-          options: {
-            colorize: true,
-            translateTime: "HH:MM:ss Z",
-            ignore: "pid,hostname",
-          },
-        }
-      : undefined,
-});
+// For places where you need a standalone logger instance (outside Fastify)
+import pino from 'pino';
+export const logger = pino(loggerConfig);
+
+export default logger;

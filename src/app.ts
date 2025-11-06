@@ -1,50 +1,68 @@
-import Fastify, { FastifyInstance } from "fastify";
-import multipart from "@fastify/multipart";
-import { env } from "./config/env";
-import { loggerDevMode } from "./utils/logger";
-import { errorHandler } from "./middlewares/error.middleware";
+import Fastify, { FastifyInstance } from 'fastify';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import multipart from '@fastify/multipart';
+import env from '@/config/env';
+import { loggerConfig } from '@/utils/logger';
+import { errorHandler } from '@/middlewares/error.middleware';
 
-// import { setupSwagger } from './config/swagger';
+// Plugins
+// import prismaPlugin from '@/plugins/prisma';
+// import jwtPlugin from '@/plugins/jwt';
+// import corsPlugin from '@/plugins/cors';
+// import swaggerPlugin from '@/plugins/swagger';
 
-// // Plugins
-// import corsPlugin from './plugins/cors';
-// import helmetPlugin from './plugins/helmet';
-// import rateLimitPlugin from './plugins/rate-limit';
-
-// // Routes
-// import { authRoutes } from './modules/auth/auth.routes';
-// import { clientsRoutes } from './modules/clients/clients.routes';
-// import { tasksRoutes } from './modules/tasks/tasks.routes';
-// import { expensesRoutes } from './modules/expenses/expenses.routes';
-// import { financeRoutes } from './modules/finance/finance.routes';
-// import { hrRoutes } from './modules/hr/hr.routes';
+// Routes
+// import authRoutes from '@/modules/auth/auth.routes';
+// import clientsRoutes from '@/modules/clients/clients.routes';
+// import tasksRoutes from '@/modules/tasks/tasks.routes';
+// import employeesRoutes from '@/modules/employees/employees.routes';
+// import expensesRoutes from '@/modules/expenses/expenses.routes';
+// import reportsRoutes from '@/modules/reports/reports.routes';
 
 export async function buildApp(): Promise<FastifyInstance> {
-  const fastify = Fastify({
-    logger: loggerDevMode ?? true,
-    requestIdLogLabel: "reqId",
-    disableRequestLogging: false,
+  const app = Fastify({
+    logger: loggerConfig,
+    ajv: {
+      customOptions: {
+        removeAdditional: 'all',
+        coerceTypes: true,
+        useDefaults: true,
+      },
+    },
     trustProxy: true,
   });
 
-  // Register plugins
-  //   await fastify.register(corsPlugin);
-  //   await fastify.register(helmetPlugin);
-  //   await fastify.register(rateLimitPlugin);
-  await fastify.register(multipart, {
+  // Security plugins
+  await app.register(helmet, {
+    contentSecurityPolicy: env.NODE_ENV === 'production',
+  });
+
+  await app.register(rateLimit, {
+    max: env.RATE_LIMIT_MAX,
+    timeWindow: env.RATE_LIMIT_TIME_WINDOW,
+    cache: 10000,
+    allowList: ['127.0.0.1'],
+  });
+
+  // File upload
+  await app.register(multipart, {
     limits: {
       fileSize: env.MAX_FILE_SIZE,
       files: 10,
     },
   });
 
-  // Setup Swagger documentation
-  //   await setupSwagger(fastify);
+  // Core plugins
+  // await app.register(corsPlugin);
+  // await app.register(prismaPlugin);
+  // await app.register(jwtPlugin);
+  // await app.register(swaggerPlugin);
 
   // Health check
-  fastify.get("/health", async () => {
+  app.get('/health', async (_request, _reply) => {
     return {
-      status: "ok",
+      status: 'ok',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       environment: env.NODE_ENV,
@@ -52,24 +70,24 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   // API Routes
-  //   await fastify.register(authRoutes, { prefix: "/api/auth" });
-  //   await fastify.register(clientsRoutes, { prefix: "/api/clients" });
-  //   await fastify.register(tasksRoutes, { prefix: "/api/tasks" });
-  //   await fastify.register(expensesRoutes, { prefix: "/api/expenses" });
-  //   await fastify.register(financeRoutes, { prefix: "/api/finance" });
-  //   await fastify.register(hrRoutes, { prefix: "/api/hr" });
+  // await app.register(authRoutes, { prefix: '/api/auth' });
+  // await app.register(clientsRoutes, { prefix: '/api/clients' });
+  // await app.register(tasksRoutes, { prefix: '/api/tasks' });
+  // await app.register(employeesRoutes, { prefix: '/api/employees' });
+  // await app.register(expensesRoutes, { prefix: '/api/expenses' });
+  // await app.register(reportsRoutes, { prefix: '/api/reports' });
 
   // 404 handler
-  fastify.setNotFoundHandler((request, reply) => {
+  app.setNotFoundHandler((request, reply) => {
     reply.code(404).send({
       success: false,
-      error: "Route not found",
+      error: 'Route not found',
       path: request.url,
     });
   });
 
-  // Error handler
-  fastify.setErrorHandler(errorHandler);
+  // Global error handler
+  app.setErrorHandler(errorHandler);
 
-  return fastify;
+  return app;
 }
