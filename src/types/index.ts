@@ -2,16 +2,19 @@ import { UserRole } from '@prisma/client';
 import { FastifyRequest } from 'fastify';
 
 export interface AuthenticatedUser {
+  userId: string;
   id: string;
   email: string;
   role: UserRole;
   employeeId?: string;
   clientId?: string;
+  type?: 'access' | 'refresh';
+  iat?: number;
+  exp?: number;
 }
 
-export interface AuthenticatedRequest extends FastifyRequest {
-  user: AuthenticatedUser;
-}
+// Type alias for convenience
+export type AuthenticatedRequest = FastifyRequest;
 
 export interface PaginationQuery {
   page?: number;

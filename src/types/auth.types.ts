@@ -21,6 +21,7 @@ export interface JWTPayload {
   role: UserRole;
   employeeId?: string;
   clientId?: string;
+  type?: 'access' | 'refresh';
 }
 
 export interface TokenResponse {

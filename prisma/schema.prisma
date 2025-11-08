@@ -98,6 +98,7 @@ model User {
   employee     Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   client       Client?   @relation(fields: [clientId], references: [id], onDelete: Cascade)
   auditLogs    AuditLog[]
+  passwordResets PasswordReset[]
   
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
@@ -152,6 +153,20 @@ model Employee {
   @@index([email])
   @@index([isActive])
   @@map("employees")
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Task {

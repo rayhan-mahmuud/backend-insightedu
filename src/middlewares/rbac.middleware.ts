@@ -1,10 +1,9 @@
-import { FastifyReply } from 'fastify';
-import { AuthenticatedRequest } from '@/types';
+import { FastifyRequest, FastifyReply } from 'fastify';
 import { UserRole } from '@prisma/client';
 import { HTTP_STATUS, ERROR_MESSAGES, CONSTANTS } from '@/config/constants';
 
 export function authorize(...allowedRoles: UserRole[]) {
-  return async (request: AuthenticatedRequest, reply: FastifyReply) => {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user;
 
     if (!user) {
@@ -24,7 +23,7 @@ export function authorize(...allowedRoles: UserRole[]) {
 }
 
 export function checkPermission(permission: string) {
-  return async (request: AuthenticatedRequest, reply: FastifyReply) => {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user;
 
     if (!user) {
@@ -51,9 +50,9 @@ export function checkPermission(permission: string) {
 }
 
 export function isSelfOrAdmin(idParam: string = 'id') {
-  return async (request: AuthenticatedRequest, reply: FastifyReply) => {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user;
-    const resourceId = (request.params as any)[idParam];
+    const resourceId = (request.params as Record<string, string>)[idParam];
 
     if (!user) {
       return reply.code(HTTP_STATUS.UNAUTHORIZED).send({
