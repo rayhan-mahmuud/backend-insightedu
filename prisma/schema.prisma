@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -12,4 +6,443 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  EMPLOYEE
+  CLIENT
+}
+
+enum ClientType {
+  B2B
+  B2C
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  UNDER_REVIEW
+  COMPLETED
+  ON_HOLD
+  CANCELLED
+}
+
+enum TaskType {
+  DEVELOPMENT
+  DESIGN
+  CONTENT
+  MARKETING
+  CONSULTATION
+  OTHER
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  CREDIT_CARD
+  CASH
+  PAYPAL
+  STRIPE
+  OTHER
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum FileKind {
+  INITIAL
+  DRAFT
+  FINAL
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum LeaveType {
+  SICK
+  CASUAL
+  ANNUAL
+  UNPAID
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         UserRole
+  twoFASecret  String?   @map("2fa_secret")
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLogin    DateTime? @map("last_login")
+  
+  // Linked entity IDs
+  employeeId   String?   @unique @map("employee_id")
+  clientId     String?   @unique @map("client_id")
+  
+  // Relations
+  employee     Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  client       Client?   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  auditLogs    AuditLog[]
+  
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Client {
+  id           String     @id @default(uuid())
+  name         String
+  type         ClientType
+  email        String     @unique
+  phone        String?
+  source       String?
+  country      String?
+  timezone     String?    @default("UTC")
+  
+  // Relations
+  user         User?
+  tasks        Task[]
+  payments     Payment[]
+  invoices     Invoice[]
+  
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  @@index([email])
+  @@index([type])
+  @@map("clients")
+}
+
+model Employee {
+  id           String       @id @default(uuid())
+  name         String
+  email        String       @unique
+  role         UserRole     @default(EMPLOYEE)
+  rate         Decimal?     @db.Decimal(10, 2)
+  isActive     Boolean      @default(true) @map("is_active")
+  dateOfBirth  DateTime?    @map("date_of_birth") @db.Date
+  joiningDate  DateTime     @default(now()) @map("joining_date") @db.Date
+  
+  // Relations
+  user         User?
+  assignedTasks Task[]      @relation("TaskAssignee")
+  attendance   Attendance[]
+  payrolls     Payroll[]
+  leaves       Leave[]
+  
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@index([email])
+  @@index([isActive])
+  @@map("employees")
+}
+
+model Task {
+  id           String      @id @default(uuid())
+  taskCode     String      @unique @map("task_code")
+  title        String
+  description  String?     @db.Text
+  type         TaskType
+  status       TaskStatus  @default(PENDING)
+  priority     Int         @default(0)
+  deadline     DateTime?
+  amountTotal  Decimal     @default(0) @map("amount_total") @db.Decimal(12, 2)
+  amountPaid   Decimal     @default(0) @map("amount_paid") @db.Decimal(12, 2)
+  driveFolder  String?     @map("drive_folder")
+  
+  // Foreign Keys
+  clientId     String      @map("client_id")
+  assignedToId String?     @map("assigned_to")
+  
+  // Relations
+  client       Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  assignee     Employee?   @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  payments     Payment[]
+  files        File[]
+  invoice      Invoice?
+  remarks      TaskRemark[]
+  
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@index([clientId, status])
+  @@index([assignedToId])
+  @@index([deadline])
+  @@map("tasks")
+}
+
+model TaskRemark {
+  id           String      @id @default(uuid())
+  taskId       String      @map("task_id")
+  remark       String      @db.Text
+  hoursLogged  Decimal?    @map("hours_logged") @db.Decimal(5, 2)
+  createdBy    String      @map("created_by")
+  
+  // Relations
+  task         Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  @@index([taskId])
+  @@map("task_remarks")
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  amount       Decimal       @db.Decimal(12, 2)
+  date         DateTime      @default(now()) @db.Date
+  method       PaymentMethod
+  reference    String?
+  notes        String?       @db.Text
+  
+  // Foreign Keys
+  taskId       String        @map("task_id")
+  clientId     String        @map("client_id")
+  
+  // Relations
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([taskId, date])
+  @@index([clientId])
+  @@map("payments")
+}
+
+model File {
+  id           String    @id @default(uuid())
+  path         String
+  originalName String    @map("original_name")
+  mimeType     String    @map("mime_type")
+  size         Int
+  kind         FileKind
+  
+  // Foreign Keys
+  taskId       String    @map("task_id")
+  uploadedBy   String    @map("uploaded_by")
+  
+  // Relations
+  task         Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([taskId, kind])
+  @@map("files")
+}
+
+model Invoice {
+  id           String        @id @default(uuid())
+  invoiceNo    String        @unique @map("invoice_no")
+  total        Decimal       @db.Decimal(12, 2)
+  tax          Decimal       @default(0) @db.Decimal(12, 2)
+  discount     Decimal       @default(0) @db.Decimal(12, 2)
+  pdfLink      String?       @map("pdf_link")
+  status       InvoiceStatus @default(DRAFT)
+  issuedAt     DateTime?     @map("issued_at")
+  dueDate      DateTime?     @map("due_date")
+  
+  // Foreign Keys
+  taskId       String        @unique @map("task_id")
+  clientId     String        @map("client_id")
+  
+  // Relations
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([clientId, status])
+  @@index([issuedAt])
+  @@map("invoices")
+}
+
+model Attendance {
+  id           String    @id @default(uuid())
+  date         DateTime  @db.Date
+  checkIn      DateTime? @map("check_in")
+  checkOut     DateTime? @map("check_out")
+  hours        Decimal?  @db.Decimal(5, 2)
+  notes        String?   @db.Text
+  
+  // Foreign Keys
+  employeeId   String    @map("employee_id")
+  
+  // Relations
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@unique([employeeId, date])
+  @@index([employeeId, date])
+  @@map("attendance")
+}
+
+model Payroll {
+  id           String    @id @default(uuid())
+  month        DateTime  @db.Date
+  base         Decimal   @db.Decimal(12, 2)
+  incentive    Decimal   @default(0) @db.Decimal(12, 2)
+  penalty      Decimal   @default(0) @db.Decimal(12, 2)
+  total        Decimal   @db.Decimal(12, 2)
+  paidAt       DateTime? @map("paid_at")
+  notes        String?   @db.Text
+  
+  // Foreign Keys
+  employeeId   String    @map("employee_id")
+  
+  // Relations
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@unique([employeeId, month])
+  @@index([employeeId])
+  @@map("payrolls")
+}
+
+model Leave {
+  id           String      @id @default(uuid())
+  type         LeaveType
+  startDate    DateTime    @map("start_date") @db.Date
+  endDate      DateTime    @map("end_date") @db.Date
+  reason       String      @db.Text
+  status       LeaveStatus @default(PENDING)
+  approvedBy   String?     @map("approved_by")
+  approvedAt   DateTime?   @map("approved_at")
+  
+  // Foreign Keys
+  employeeId   String      @map("employee_id")
+  
+  // Relations
+  employee     Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@index([employeeId, status])
+  @@map("leaves")
+}
+
+model ExpenseRequest {
+  id           String        @id @default(uuid())
+  title        String
+  amount       Decimal       @db.Decimal(12, 2)
+  category     String
+  description  String?       @db.Text
+  status       ExpenseStatus @default(PENDING)
+  attachments  String[]      @default([])
+  
+  // Foreign Keys
+  requestedBy  String        @map("requested_by")
+  approvedBy   String?       @map("approved_by")
+  approvedAt   DateTime?     @map("approved_at")
+  rejectionReason String?    @map("rejection_reason") @db.Text
+  
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([requestedBy])
+  @@map("expense_requests")
+}
+
+model Expense {
+  id           String        @id @default(uuid())
+  category     String
+  amount       Decimal       @db.Decimal(12, 2)
+  date         DateTime      @default(now()) @db.Date
+  method       PaymentMethod
+  description  String?       @db.Text
+  reference    String?
+  
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([category, date])
+  @@map("expenses")
+}
+
+model MarketingCampaign {
+  id           String            @id @default(uuid())
+  name         String
+  channel      String
+  startDate    DateTime          @map("start_date") @db.Date
+  endDate      DateTime?         @map("end_date") @db.Date
+  budget       Decimal?          @db.Decimal(12, 2)
+  description  String?           @db.Text
+  
+  // Relations
+  stats        MarketingStat[]
+  
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  @@map("marketing_campaigns")
+}
+
+model MarketingStat {
+  id           String            @id @default(uuid())
+  month        DateTime          @db.Date
+  spend        Decimal           @default(0) @db.Decimal(12, 2)
+  leads        Int               @default(0)
+  conversions  Int               @default(0)
+  revenue      Decimal           @default(0) @db.Decimal(12, 2)
+  
+  // Foreign Keys
+  campaignId   String            @map("campaign_id")
+  
+  // Relations
+  campaign     MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  @@unique([campaignId, month])
+  @@index([campaignId])
+  @@map("marketing_stats")
+}
+
+model AuditLog {
+  id           String    @id @default(uuid())
+  action       String
+  entity       String
+  entityId     String    @map("entity_id")
+  before       Json?
+  after        Json?
+  ipAddress    String?   @map("ip_address")
+  userAgent    String?   @map("user_agent")
+  
+  // Foreign Keys
+  userId       String    @map("user_id")
+  
+  // Relations
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+  @@map("audit_logs")
 }
