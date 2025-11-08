@@ -13,7 +13,7 @@ import corsPlugin from '@/plugins/cors';
 import swaggerPlugin from '@/plugins/swagger';
 
 // Routes
-// import authRoutes from '@/modules/auth/auth.routes';
+import authRoutes from '@/modules/auth/auth.routes';
 // import clientsRoutes from '@/modules/clients/clients.routes';
 // import tasksRoutes from '@/modules/tasks/tasks.routes';
 // import employeesRoutes from '@/modules/employees/employees.routes';
@@ -70,7 +70,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   // API Routes
-  // await app.register(authRoutes, { prefix: '/api/auth' });
+  await app.register(authRoutes, { prefix: '/api/auth' });
   // await app.register(clientsRoutes, { prefix: '/api/clients' });
   // await app.register(tasksRoutes, { prefix: '/api/tasks' });
   // await app.register(employeesRoutes, { prefix: '/api/employees' });

@@ -38,7 +38,7 @@ export default async function authRoutes(server: FastifyInstance) {
           properties: {
             email: { type: 'string', format: 'email' },
             password: { type: 'string' },
-            twoFAToken: { type: 'string', minLength: 6, maxLength: 6 },
+            twoFAToken: { type: 'string', minLength: 6, maxLength: 16 },
           },
         },
         response: {
