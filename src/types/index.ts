@@ -1,4 +1,4 @@
-import { UserRole } from '@/generated/prisma/enums';
+import { UserRole } from '@prisma/client';
 import { FastifyRequest } from 'fastify';
 
 export interface AuthenticatedUser {

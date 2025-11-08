@@ -7,10 +7,10 @@ import { loggerConfig } from '@/utils/logger';
 import { errorHandler } from '@/middlewares/error.middleware';
 
 // Plugins
-// import prismaPlugin from '@/plugins/prisma';
-// import jwtPlugin from '@/plugins/jwt';
-// import corsPlugin from '@/plugins/cors';
-// import swaggerPlugin from '@/plugins/swagger';
+import prismaPlugin from '@/plugins/prisma';
+import jwtPlugin from '@/plugins/jwt';
+import corsPlugin from '@/plugins/cors';
+import swaggerPlugin from '@/plugins/swagger';
 
 // Routes
 // import authRoutes from '@/modules/auth/auth.routes';
@@ -54,10 +54,10 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   // Core plugins
-  // await app.register(corsPlugin);
-  // await app.register(prismaPlugin);
-  // await app.register(jwtPlugin);
-  // await app.register(swaggerPlugin);
+  await app.register(corsPlugin);
+  await app.register(prismaPlugin);
+  await app.register(jwtPlugin);
+  await app.register(swaggerPlugin);
 
   // Health check
   app.get('/health', async (_request, _reply) => {
