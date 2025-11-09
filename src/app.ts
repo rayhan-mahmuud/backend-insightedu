@@ -18,7 +18,7 @@ import clientsRoutes from '@/modules/clients/clients.routes';
 import tasksRoutes from '@/modules/tasks/tasks.routes';
 import employeesRoutes from '@/modules/employees/employees.routes';
 import expensesRoutes from '@/modules/expenses/expenses.routes';
-// import reportsRoutes from '@/modules/reports/reports.routes';
+import reportsRoutes from '@/modules/reports/reports.routes';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -75,7 +75,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(tasksRoutes, { prefix: '/api/tasks' });
   await app.register(employeesRoutes, { prefix: '/api/employees' });
   await app.register(expensesRoutes, { prefix: '/api/expenses' });
-  // await app.register(reportsRoutes, { prefix: '/api/reports' });
+  await app.register(reportsRoutes, { prefix: '/api/reports' });
 
   // 404 handler
   app.setNotFoundHandler((request, reply) => {
