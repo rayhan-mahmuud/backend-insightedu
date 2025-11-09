@@ -86,6 +86,7 @@ model User {
   email        String    @unique
   passwordHash String    @map("password_hash")
   role         UserRole
+  tokenVersion  Int       @default(0)
   twoFASecret  String?   @map("2fa_secret")
   isActive     Boolean   @default(true) @map("is_active")
   lastLogin    DateTime? @map("last_login")

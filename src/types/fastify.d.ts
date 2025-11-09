@@ -10,6 +10,7 @@ declare module '@fastify/jwt' {
       role: UserRole;
       employeeId?: string;
       clientId?: string;
+      tokenVersion: number;
       type?: 'access' | 'refresh';
       iat?: number;
       exp?: number;

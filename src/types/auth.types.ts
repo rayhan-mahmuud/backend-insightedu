@@ -17,11 +17,15 @@ export interface RegisterPayload {
 
 export interface JWTPayload {
   userId: string;
+  id: string;
   email: string;
   role: UserRole;
   employeeId?: string;
   clientId?: string;
+  tokenVersion: number;
   type?: 'access' | 'refresh';
+  iat?: number;
+  exp?: number;
 }
 
 export interface TokenResponse {

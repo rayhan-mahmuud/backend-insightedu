@@ -15,7 +15,7 @@ import env from '@/config/env';
 import emailService from '@/utils/email';
 
 // Type for user without sensitive fields
-type SafeUser = Omit<User, 'passwordHash' | 'twoFASecret'>;
+type SafeUser = Omit<User, 'passwordHash' | 'twoFASecret' | 'tokenVersion'>;
 
 // Type for user with relations
 type UserWithRelations = User & {
@@ -139,7 +139,7 @@ export class AuthService {
     });
 
     // Generate tokens
-    const tokens = this.generateTokens(user, jwtSign);
+    const tokens = await this.generateTokens(user, jwtSign);
 
     return {
       ...tokens,
@@ -150,16 +150,18 @@ export class AuthService {
   /**
    * Generate access and refresh tokens
    */
-  private generateTokens(
+  private async generateTokens(
     user: User,
     jwtSign: (payload: JWTPayload) => string
-  ): TokenResponse {
-    const basePayload = {
+  ): Promise<TokenResponse> {
+    const basePayload: JWTPayload = {
       userId: user.id,
+      id: user.id,
       email: user.email,
       role: user.role,
       employeeId: user.employeeId || undefined,
       clientId: user.clientId || undefined,
+      tokenVersion: user.tokenVersion,
     };
 
     const accessToken = jwtSign({
@@ -202,7 +204,21 @@ export class AuthService {
         throw new Error('Invalid refresh token');
       }
 
-      return this.generateTokens(user, jwtSign);
+      // Verify token version
+      if (payload.tokenVersion !== user.tokenVersion) {
+        throw new Error('Token has been invalidated');
+      }
+
+      // Increment token version to invalidate old tokens
+      const updatedUser = await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          tokenVersion: user.tokenVersion + 1,
+        },
+      });
+
+      // Generate new tokens with new version
+      return await this.generateTokens(updatedUser, jwtSign);
     } catch (error) {
       throw new Error('Invalid refresh token');
     }
@@ -236,11 +252,12 @@ export class AuthService {
     // Hash new password
     const newPasswordHash = await bcrypt.hash(data.newPassword, this.SALT_ROUNDS);
 
-    // Update password
+    // Update password AND increment token version
     await this.prisma.user.update({
       where: { id: userId },
       data: {
         passwordHash: newPasswordHash,
+        tokenVersion: { increment: 1 }, // Invalidate all tokens
         updatedAt: new Date(),
       },
     });
@@ -252,6 +269,7 @@ export class AuthService {
       `
         <h2>Password Changed Successfully</h2>
         <p>Your password has been changed successfully.</p>
+        <p>All active sessions have been logged out for security.</p>
         <p>If you did not make this change, please contact support immediately.</p>
       `
     );
@@ -334,12 +352,13 @@ export class AuthService {
     // Hash new password
     const newPasswordHash = await bcrypt.hash(data.newPassword, this.SALT_ROUNDS);
 
-    // Update password and mark token as used
+    // Update password, mark token as used, and increment token version
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: resetRequest.userId },
         data: {
           passwordHash: newPasswordHash,
+          tokenVersion: { increment: 1 }, // Invalidate all existing tokens
           updatedAt: new Date(),
         },
       }),
@@ -356,6 +375,7 @@ export class AuthService {
       `
         <h2>Password Reset Successful</h2>
         <p>Your password has been reset successfully.</p>
+        <p>All active sessions have been logged out for security.</p>
         <p>If you did not make this change, please contact support immediately.</p>
       `
     );
@@ -501,13 +521,25 @@ export class AuthService {
   /**
    * Logout user (invalidate refresh token)
    */
-  async logout(userId: string, refreshToken: string): Promise<void> {
-    // In a production app, you'd want to blacklist the refresh token
-    // or store active sessions in Redis/database
-    // For now, this is a placeholder
+  async logout(userId: string, refreshToken?: string): Promise<void> {
+    // Increment token version to invalidate ALL tokens
     await this.prisma.user.update({
       where: { id: userId },
-      data: { updatedAt: new Date() },
+      data: {
+        tokenVersion: { increment: 1 },
+      },
+    });
+  }
+
+  /**
+   * Logout from all devices
+   */
+  async logoutAllDevices(userId: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        tokenVersion: { increment: 1 },
+      },
     });
   }
 
@@ -517,7 +549,7 @@ export class AuthService {
    * Remove sensitive fields from user object
    */
   private sanitizeUser(user: UserWithRelations): SafeUser {
-    const { passwordHash, twoFASecret, ...safeUser } = user;
+    const { passwordHash, twoFASecret, tokenVersion, ...safeUser } = user;
     return safeUser as SafeUser;
   }
 
