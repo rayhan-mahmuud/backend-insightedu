@@ -2,6 +2,7 @@ import Fastify, { FastifyInstance } from 'fastify';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
+import fastifyCookie from '@fastify/cookie';
 import env from '@/config/env';
 import { loggerConfig } from '@/utils/logger';
 import { errorHandler } from '@/middlewares/error.middleware';
@@ -34,6 +35,9 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   // Security plugins
+  await app.register(fastifyCookie, {
+    secret: env.COOKIE_SECRET || 'supersecretcookiekey',
+  });
   await app.register(helmet, {
     contentSecurityPolicy: env.NODE_ENV === 'production',
   });

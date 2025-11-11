@@ -14,6 +14,7 @@ const envSchema = z.object({
   REFRESH_TOKEN_SECRET: z.string().min(32),
   REFRESH_TOKEN_EXPIRES_IN: z.string().default('30d'),
   CORS_ORIGIN: z.string().default('*'),
+  COOKIE_SECRET: z.string().min(32),
   SMTP_HOST: z.string(),
   SMTP_PORT: z.string().transform(Number),
   SMTP_SECURE: z

@@ -10,6 +10,7 @@ import {
   Enable2FAInput,
   RefreshTokenInput,
 } from './auth.schema';
+import env from '@/config/env';
 
 export class AuthController {
   constructor(private authService: AuthService) {}
@@ -43,13 +44,27 @@ export class AuthController {
         request.server.jwt.sign.bind(request.server.jwt)
       );
 
+      // --- Set HttpOnly cookies ---
+      reply
+        .setCookie('access_token', result.accessToken, {
+          httpOnly: true,
+          secure: env.NODE_ENV === 'production',
+          sameSite: 'strict',
+          path: '/',
+          maxAge: result.expiresIn, // 15 mins
+        })
+        .setCookie('refresh_token', result.refreshToken, {
+          httpOnly: true,
+          secure: env.NODE_ENV === 'production',
+          sameSite: 'strict',
+          path: '/auth/refresh',
+          maxAge: 7 * 24 * 60 * 60, // 7 days
+        });
+
       return reply.code(HTTP_STATUS.OK).send({
         success: true,
         message: 'Login successful',
         data: {
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
-          expiresIn: result.expiresIn,
           user: result.user,
         },
       });
@@ -81,14 +96,26 @@ export class AuthController {
         request.server.jwt.sign.bind(request.server.jwt)
       );
 
+      // Replace both tokens with new cookies
+      reply
+        .setCookie('access_token', result.accessToken, {
+          httpOnly: true,
+          secure: env.NODE_ENV === 'production',
+          sameSite: 'strict',
+          path: '/',
+          maxAge: result.expiresIn,
+        })
+        .setCookie('refresh_token', result.refreshToken, {
+          httpOnly: true,
+          secure: env.NODE_ENV === 'production',
+          sameSite: 'strict',
+          path: '/auth/refresh',
+          maxAge: 7 * 24 * 60 * 60,
+        });
+
       return reply.code(HTTP_STATUS.OK).send({
         success: true,
         message: 'Token refreshed successfully',
-        data: {
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
-          expiresIn: result.expiresIn,
-        },
       });
     } catch (error) {
       if (error instanceof Error) {
@@ -111,6 +138,10 @@ export class AuthController {
           await this.authService.logout(user.id, refreshToken);
         }
       }
+      // Clear both cookies
+      reply
+        .clearCookie('access_token', { path: '/' })
+        .clearCookie('refresh_token', { path: '/auth/refresh' });
 
       return reply.code(HTTP_STATUS.OK).send({
         success: true,
