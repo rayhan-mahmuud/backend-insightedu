@@ -51,10 +51,7 @@ export default async function authRoutes(server: FastifyInstance) {
               data: {
                 type: 'object',
                 properties: {
-                  accessToken: { type: 'string' },
-                  refreshToken: { type: 'string' },
-                  expiresIn: { type: 'number' },
-                  user: { type: 'object' },
+                  user: { type: 'object', additionalProperties: true },
                 },
               },
             },

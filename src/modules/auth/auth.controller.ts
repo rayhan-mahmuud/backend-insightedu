@@ -60,7 +60,7 @@ export class AuthController {
           path: '/auth/refresh',
           maxAge: 7 * 24 * 60 * 60, // 7 days
         });
-
+      console.log('Sanitized User:', result.user);
       return reply.code(HTTP_STATUS.OK).send({
         success: true,
         message: 'Login successful',

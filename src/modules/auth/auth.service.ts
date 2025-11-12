@@ -550,7 +550,7 @@ export class AuthService {
    */
   private sanitizeUser(user: UserWithRelations): SafeUser {
     const { passwordHash, twoFASecret, tokenVersion, ...safeUser } = user;
-    return safeUser as SafeUser;
+    return { ...safeUser };
   }
 
   /**
