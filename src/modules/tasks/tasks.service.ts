@@ -7,7 +7,12 @@ import {
   UpdateTaskStatusInput,
 } from './tasks.schema';
 import { ERROR_MESSAGES } from '@/config/constants';
-import { calculatePagination, buildWhereClause, generateCode } from '@/utils/helpers';
+import {
+  calculatePagination,
+  buildWhereClause,
+  generateCode,
+  buildTasksWhereClause,
+} from '@/utils/helpers';
 import { PaginatedResponse } from '@/types';
 import emailService from '@/utils/email';
 
@@ -79,11 +84,30 @@ export class TasksService {
       limit = 20,
       sortBy = 'createdAt',
       sortOrder = 'desc',
-      ...filters
+      search,
+      status,
+      type,
+      clientId,
+      assignedToId,
+      startDate,
+      endDate,
     } = query;
+
     const skip = (page - 1) * limit;
 
-    const where: Prisma.TaskWhereInput = buildWhereClause(filters);
+    const where = buildTasksWhereClause({
+      search,
+      status,
+      type,
+      clientId,
+      assignedToId,
+      startDate,
+      endDate,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    }) as Prisma.TaskWhereInput;
 
     const [tasks, total] = await Promise.all([
       this.prisma.task.findMany({
@@ -116,6 +140,7 @@ export class TasksService {
           },
         },
       }),
+
       this.prisma.task.count({ where }),
     ]);
 

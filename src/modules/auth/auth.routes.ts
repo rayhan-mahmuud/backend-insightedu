@@ -330,7 +330,7 @@ export default async function authRoutes(server: FastifyInstance) {
               data: {
                 type: 'object',
                 properties: {
-                  user: { type: 'object' },
+                  user: { type: 'object', additionalProperties: true },
                 },
               },
             },

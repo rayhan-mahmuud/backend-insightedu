@@ -51,7 +51,7 @@ export class AuthController {
           secure: env.NODE_ENV === 'production',
           sameSite: 'strict',
           path: '/',
-          maxAge: result.expiresIn, // 15 mins
+          maxAge: 1 * 24 * 60 * 60, // 1 day
         })
         .setCookie('refresh_token', result.refreshToken, {
           httpOnly: true,

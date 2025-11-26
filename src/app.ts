@@ -20,6 +20,7 @@ import tasksRoutes from '@/modules/tasks/tasks.routes';
 import employeesRoutes from '@/modules/employees/employees.routes';
 import expensesRoutes from '@/modules/expenses/expenses.routes';
 import reportsRoutes from '@/modules/reports/reports.routes';
+import usersRoutes from './modules/users/users.routes';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -75,6 +76,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   // API Routes
   await app.register(authRoutes, { prefix: '/api/auth' });
+  await app.register(usersRoutes, { prefix: '/api/users' });
   await app.register(clientsRoutes, { prefix: '/api/clients' });
   await app.register(tasksRoutes, { prefix: '/api/tasks' });
   await app.register(employeesRoutes, { prefix: '/api/employees' });

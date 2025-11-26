@@ -8,7 +8,7 @@ export const createTaskSchema = z.object({
   type: z.enum(TaskType),
   clientId: uuidSchema,
   assignedToId: uuidSchema.optional(),
-  deadline: z.date().optional(),
+  deadline: z.coerce.date().optional(),
   priority: z.number().int().min(0).max(5).default(0),
   amountTotal: z.number().positive().optional(),
   driveFolder: z.url().optional(),
@@ -29,8 +29,8 @@ export const taskQuerySchema = paginationSchema.extend({
   type: z.enum(TaskType).optional(),
   clientId: uuidSchema.optional(),
   assignedToId: uuidSchema.optional(),
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
 });
 
 export const addRemarkSchema = z.object({

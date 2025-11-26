@@ -1,3 +1,5 @@
+import { Prisma, TaskType } from '@/generated/prisma/client';
+import { TaskQueryInput } from '@/modules/tasks/tasks.schema';
 import { Decimal } from '@prisma/client/runtime/library';
 import crypto from 'crypto';
 
@@ -37,6 +39,63 @@ export function buildWhereClause(filters: Record<string, any>): any {
       where[key] = value;
     }
   });
+
+  return where;
+}
+
+export function buildTasksWhereClause(filters: TaskQueryInput): Prisma.TaskWhereInput {
+  const { search, status, type, clientId, assignedToId, startDate, endDate } = filters;
+
+  const where: Prisma.TaskWhereInput = {};
+
+  // 🔍 Search filter (task fields + relations)
+  if (search) {
+    where.OR = [
+      { title: { contains: search, mode: 'insensitive' } },
+      { description: { contains: search, mode: 'insensitive' } },
+      { taskCode: { contains: search, mode: 'insensitive' } },
+      {
+        client: {
+          name: { contains: search, mode: 'insensitive' },
+        },
+      },
+      {
+        assignee: {
+          name: { contains: search, mode: 'insensitive' },
+        },
+      },
+    ];
+  }
+
+  // 🟦 Status filter
+  if (status) {
+    where.status = status;
+  }
+
+  // 🟩 Type filter
+  if (type) {
+    // Prisma expects either a TaskType enum value or an EnumTaskTypeFilter object.
+    // Use an equals filter to satisfy Prisma's type requirements.
+    where.type = { equals: type as TaskType };
+  }
+
+  // 🟧 Client filter
+  if (clientId) {
+    where.clientId = clientId;
+  }
+
+  // 🟨 Assigned user filter
+  if (assignedToId) {
+    where.assignedToId = assignedToId;
+  }
+
+  // 🗓 Date range
+  if (startDate || endDate) {
+    where.createdAt = {
+      gte: startDate ? new Date(startDate) : undefined,
+      lte: endDate ? new Date(endDate) : undefined,
+    };
+  }
 
   return where;
 }
