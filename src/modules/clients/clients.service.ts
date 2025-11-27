@@ -1,24 +1,42 @@
-import { PrismaClient, Client, Prisma } from '@prisma/client';
+import { PrismaClient, Client, Prisma, UserRole } from '@prisma/client';
 import { CreateClientInput, UpdateClientInput, ClientQueryInput } from './clients.schema';
 import { ERROR_MESSAGES } from '@/config/constants';
 import { calculatePagination, buildWhereClause } from '@/utils/helpers';
 import { PaginatedResponse } from '@/types';
+import bcrypt from 'bcrypt';
 
 export class ClientsService {
   constructor(private prisma: PrismaClient) {}
 
   async createClient(data: CreateClientInput): Promise<Client> {
-    // Check if email already exists
-    const existing = await this.prisma.client.findUnique({
-      where: { email: data.email },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Check if client email exists
+      const existingClient = await tx.client.findUnique({
+        where: { email: data.email },
+      });
 
-    if (existing) {
-      throw new Error('Client with this email already exists');
-    }
+      if (existingClient) {
+        throw new Error('Client with this email already exists');
+      }
 
-    return this.prisma.client.create({
-      data,
+      // 2. Create Client
+      const { password, ...clientData } = data;
+      const client = await tx.client.create({
+        data: clientData,
+      });
+
+      const passwordHash = await bcrypt.hash(password, 12);
+      // 3. Create corresponding user
+      await tx.user.create({
+        data: {
+          email: data.email,
+          passwordHash: passwordHash,
+          role: UserRole.CLIENT,
+          clientId: client.id, // link user → client
+        },
+      });
+
+      return client;
     });
   }
 

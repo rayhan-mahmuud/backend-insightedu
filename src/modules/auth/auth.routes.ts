@@ -240,7 +240,7 @@ export default async function authRoutes(server: FastifyInstance) {
         security: [{ bearerAuth: [] }],
         body: {
           type: 'object',
-          required: ['email', 'password', 'role', 'name'],
+          required: ['email', 'password', 'role'],
           properties: {
             email: { type: 'string', format: 'email' },
             password: { type: 'string', minLength: 8 },

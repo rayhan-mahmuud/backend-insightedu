@@ -12,7 +12,7 @@ export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   role: z.enum(UserRole),
-  name: z.string().min(2, 'Name must be at least 2 characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters').optional(),
   employeeId: z.uuid().optional(),
   clientId: z.uuid().optional(),
 });

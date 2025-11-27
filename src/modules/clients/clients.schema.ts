@@ -1,11 +1,17 @@
 import { z } from 'zod';
 import { ClientType } from '@prisma/client';
-import { emailSchema, uuidSchema, paginationSchema } from '@/utils/validators';
+import {
+  emailSchema,
+  uuidSchema,
+  paginationSchema,
+  passwordSchema,
+} from '@/utils/validators';
 
 export const createClientSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   type: z.enum(ClientType),
   email: emailSchema,
+  password: passwordSchema,
   phone: z.string().optional(),
   source: z.string().optional(),
   country: z.string().optional(),
